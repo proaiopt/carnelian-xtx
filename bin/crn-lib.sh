@@ -71,13 +71,30 @@ git_c() { as_user git -C "$CARN_DIR" "$@"; }   # git altijd als SERVICE_USER: ge
 # --- ROCm 10.2 (AMD's tarball, zoals in avalon-xtx-rdna3) ---
 rocm_ok() { [ -x "$ROCM_DIR/bin/amdclang++" ] && [ -x "$ROCM_DIR/bin/rocminfo" ]; }
 
+rocm_download() {   # $1 = url, $2 = doel; hervat na een afgebroken verbinding (curl -C -) tot het bestand compleet en heel is
+  local url="$1" dst="$2" i rc
+  for i in $(seq 1 40); do
+    curl -fL -C - --connect-timeout 30 --speed-limit 51200 --speed-time 60 -o "$dst" "$url" && rc=0 || rc=$?
+    if [ $rc -eq 0 ] && gzip -t "$dst" 2>/dev/null; then return 0; fi
+    if [ $rc -eq 33 ] || [ $rc -eq 0 ]; then   # 33 = server kan niet hervatten; 0 maar kapot = slecht bestand: opnieuw vanaf nul
+      warn "download onbruikbaar (curl $rc): opnieuw vanaf nul"; rm -f -- "$dst"
+    else
+      warn "verbinding afgebroken (curl $rc, $(du -m "$dst" 2>/dev/null | cut -f1) MB binnen), poging $i/40: hervatten"
+    fi
+    sleep 5
+  done
+  return 1
+}
+
 rocm_install() {   # AMD's ROCm-tarball uitpakken in $ROCM_DIR (idempotent)
   rocm_ok && return 0
-  local tmp="$ROCM_DIR.part"
+  local tmp="$ROCM_DIR.part" tgz="$ROCM_DIR.tar.gz.part"   # het archief blijft staan tot het compleet is: een herstart hervat
+  say "ROCm downloaden (~2,7 GB, hervat bij een afgebroken verbinding) en uitpakken in $ROCM_DIR"
+  install -d "$(dirname "$ROCM_DIR")"
+  rocm_download "$ROCM_URL" "$tgz" || { warn "ROCm downloaden mislukte na 40 pogingen ($ROCM_URL)"; return 1; }
   rm -rf "$tmp"; install -d "$tmp"
-  say "ROCm downloaden en uitpakken in $ROCM_DIR (groot, eenmalig)"
-  curl -fL --retry 5 --retry-delay 5 "$ROCM_URL" | tar -xz -C "$tmp" || { rm -rf "$tmp"; return 1; }
-  rm -rf "$ROCM_DIR"; mv "$tmp" "$ROCM_DIR"
+  tar -xzf "$tgz" -C "$tmp" || { rm -rf "$tmp"; return 1; }
+  rm -rf "$ROCM_DIR"; mv "$tmp" "$ROCM_DIR"; rm -f "$tgz"
   chmod -R a+rX "$ROCM_DIR"
   rocm_ok
 }

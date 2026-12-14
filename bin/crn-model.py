@@ -68,6 +68,13 @@ def run(cmd, **kw):
         die(f"mislukt (exit {r.returncode}): {' '.join(str(c) for c in cmd)}")
 
 
+# xet (de parallelle CDN-download van huggingface_hub) brak af met "CAS Client Error ... error sending request": uit.
+# De gewone HTTP-download hervat een afgebroken bestand met een Range-verzoek vanaf het .incomplete-bestand.
+os.environ["HF_HUB_DISABLE_XET"] = "1"
+os.environ.setdefault("HF_HUB_DOWNLOAD_TIMEOUT", "60")
+os.environ.setdefault("HF_HUB_ETAG_TIMEOUT", "60")
+
+
 def hub():
     try:
         import huggingface_hub  # noqa: F401
@@ -89,7 +96,15 @@ def download(hf, model, repo, filename, **kw):
     t = threading.Thread(target=beat, daemon=True)
     t.start()
     try:
-        return hf.hf_hub_download(repo, filename, local_dir=str(model), **kw)
+        for attempt in range(1, 61):
+            try:
+                return hf.hf_hub_download(repo, filename, local_dir=str(model), **kw)
+            except Exception as e:  # verbinding weg, DNS, CDN-fout: hervatten vanaf wat binnen is
+                if attempt == 60:
+                    raise
+                cur = sum(p.stat().st_size for p in model.rglob("*.incomplete") if p.is_file())
+                log(f"  download afgebroken ({type(e).__name__}: {str(e)[:160]}); {cur / GiB:.1f} GiB binnen, poging {attempt}/60: hervatten over 15 s")
+                time.sleep(15)
     finally:
         stop.set()
 
@@ -134,6 +149,11 @@ def main():
         die("terminal/data/draft_vocab_en.bin ontbreekt in de Carnelian-clone")
     model.mkdir(parents=True, exist_ok=True)
     done = model / ".crn-done"
+    if not (done / "xet-reset").exists():  # restanten van de afgebroken xet-download (andere schrijfvolgorde) kunnen niet hervat worden
+        for f in model.rglob("*.incomplete"):
+            f.unlink(missing_ok=True)
+        done.mkdir(parents=True, exist_ok=True)
+        (done / "xet-reset").write_text("ok\n")
     done.mkdir(exist_ok=True)
     os.chdir(model)
     os.environ["PYTHONDONTWRITEBYTECODE"] = "1"

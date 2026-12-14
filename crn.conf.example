@@ -1,0 +1,44 @@
+# carnelian-xtx - instellingen. Wordt bij de eerste installatie gekopieerd naar /etc/carnelian-xtx/crn.conf.
+# Carnelian (android-imdad/Carnelian, branch rx7900xtx) met Qwen4-35B-A3B GSQ-RCO IQ3_S + Q8_0 n-gram + DFlash2 Q8 op EEN RX 7900 XTX
+# (gfx1100), zoals docs/AGENT_SETUP.md van Carnelian. Shell-syntax. Alles hier heeft een werkende standaardwaarde.
+
+# --- waar alles staat ---------------------------------------------------------------------------------
+CARN_DIR=/opt/ai/carnelian               # clone van Carnelian + terminal/.venv + build-q4-hip/
+DATA_DIR=/opt/ai/Carnelian-data          # modelbestanden komen in $DATA_DIR/qwen4-35b-a3b-gsq-iq3s (ruim 60 GB)
+SERVICE_USER=carnelian                   # de engine draait als deze gebruiker (lid van render + video)
+
+# --- Carnelian ----------------------------------------------------------------------------------------
+CARN_URL=https://github.com/android-imdad/Carnelian.git
+CARN_REF=98d0db4a300c25221dd0713b59c0dc7209bfde3e   # een volledige commit (gecontroleerd) of een branchnaam, bv. rx7900xtx om de nieuwste te volgen
+
+# --- ROCm ---------------------------------------------------------------------------------------------
+# AMD's ROCm 10.2.0-tarball (dezelfde als in je Avalon-variant). Carnelian is gemeten op ROCm 10.2 (README: 10.2.0a20260930).
+ROCM_DIR=/opt/rocm-10.2
+ROCM_URL=https://stable.repo.amd.com/rocm/core/tarball/therock-dist-linux-gfx110X-all-10.2.0.tar.gz
+BUILD_JOBS=auto                          # auto = helft van de cores (min. 2): de HIP-compile gebruikt veel RAM per taak
+
+# --- model --------------------------------------------------------------------------------------------
+# GSQ-RCO IQ3_S (ISTA-DASLab) + Q8_0 n-gram + DFlash2 Q8 (RadixArk, vaste revisie, SHA-256 gecontroleerd): vaste bestanden, niet instelbaar.
+
+# --- snelheid / context -------------------------------------------------------------------------------
+# Grootste venster in tokens (--max-context). 262144 = 256K, de waarde van de Carnelian-README: de hele int8-K/V past in VRAM
+# (README: ~5,3 GiB VRAM vrij na het laden). Groter venster = minder VRAM vrij.
+CONTEXT=262144
+VRAM_RESERVE_MIB=768                     # Carnelian-config (docs/AGENT_SETUP.md)
+
+# --- beelden ------------------------------------------------------------------------------------------
+# yes = mmproj-BF16.gguf (0,9 GB) downloaden, de beeldlezer bouwen en de server met beelden starten (OpenAI image_url, Anthropic image-blokken).
+# De lezer draait op de CPU en blijft in het RAM (~0,9 GB): geen VRAM. Laadt de service met beelden niet, dan start de installatie hem
+# eenmalig zonder beelden en zegt dat. no = geen beelden.
+VISION=yes
+VISION_THREADS=auto                      # auto = helft van de cores van de container, max 16 (zoals setup.py van Carnelian)
+VISION_MAX_TOKENS=300                    # grootste beeld in beeldtokens (standaard van Carnelian voor de CPU-lezer)
+
+# --- server -------------------------------------------------------------------------------------------
+HOST=0.0.0.0                             # headless LXC: bereikbaar vanaf het LAN
+PORT=8080
+API_KEY=                                 # leeg = geen sleutel
+MEMORY_LIMIT_MIB=auto                    # plafond voor de gesprekscache in een LXC: auto = MemTotal - 2 GiB (- 1 GiB met beelden) | 0 = niet zetten
+
+# --- opruimen -----------------------------------------------------------------------------------------
+UPDATE_SMOKE_TIMEOUT=1800                # seconden die het model krijgt om te laden en "Paris" te antwoorden

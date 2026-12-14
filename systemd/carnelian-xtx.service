@@ -1,0 +1,27 @@
+[Unit]
+Description=Carnelian (Qwen4-35B-A3B GSQ-RCO IQ3_S + DFlash2) op RX 7900 XTX - carnelian-xtx
+After=network-online.target local-fs.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=carnelian
+Group=carnelian
+SupplementaryGroups=render video
+EnvironmentFile=/etc/carnelian-xtx/runtime.env
+WorkingDirectory=/opt/ai/carnelian/terminal
+ExecStart=/bin/sh -c 'exec "$CARN_TERMINAL/.venv/bin/python" "$CARN_TERMINAL/serve/server.py" --engine strata --config "$STRATA_CONFIG" --host "$STRATA_HOST" --port "$STRATA_PORT"'
+# de engine page-lockt tientallen GB voor de GPU
+LimitMEMLOCK=infinity
+LimitNOFILE=1048576
+# bij stoppen geeft de engine zijn gepinde RAM vrij: dat duurt langer dan 10 s
+TimeoutStopSec=120
+TimeoutStartSec=60
+KillSignal=SIGTERM
+Restart=on-failure
+RestartSec=15
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

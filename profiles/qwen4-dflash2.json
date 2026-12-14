@@ -1,0 +1,55 @@
+{
+ "exe": "@CARN@/build-q4-hip/strata",
+ "args": [
+  "--pack", "@MODEL@/pack-gsq-iq3s",
+  "--native", "@MODEL@/qwen4-35b-a3b-gsq-rco-iq3s-trunk40.gguf",
+  "--native-dense-gguf", "@MODEL@/qwen4-35b-a3b-gsq-rco-iq3s-trunk40.gguf",
+  "--ple-gguf", "@MODEL@/ngram/Qwen4-35B-A3B-ngram-Q8_0.gguf",
+  "--expert-profile", "@MODEL@/expert-profile-40x256.bin",
+  "--expert-cache", "auto",
+  "--prefill", "auto",
+  "--max-context", "@CONTEXT@",
+  "--kv", "int8",
+  "--vram-reserve-mib", "@VRAM_RESERVE_MIB@",
+  "--conversation-cache-mib", "4096",
+  "--conversation-cache-slots", "4",
+  "--conversation-cache-min-free-mib", "3072",
+  "--draft", "dflash2",
+  "--draft-model", "@MODEL@/dflash2-qwen4-q8.pack",
+  "--draft-tap", "block-input",
+  "--draft-fallback", "none",
+  "--spec", "6",
+  "--draft-cap", "6",
+  "--spec-min-p", "0",
+  "--draft-conf", "0.4",
+  "--lookup-chain", "3",
+  "--mtp-draft-vocab", "@CARN@/terminal/data/draft_vocab_en.bin"
+ ],
+ "cwd": "@CARN@",
+ "tokenizer": "@MODEL@/pack-gsq-iq3s/tokenizer",
+ "model_name": "qwen4-35b-a3b-gsq-rco-iq3_s",
+ "log": "@ENGINE_LOG@",
+ "lib_dirs": [],
+ "port": 8080,
+ "backend": "hip",
+ "env": {
+  "HIP_VISIBLE_DEVICES": "0",
+  "ROCR_VISIBLE_DEVICES": "0"
+ },
+ "gpu": 0,
+ "gpus_asked": true,
+ "host": "127.0.0.1",
+ "effort_position": "end",
+ "drafting": "dflash2",
+ "dflash2": {
+  "pack": "@MODEL@/dflash2-qwen4-q8.pack",
+  "family": "qwen4",
+  "tap": "block-input"
+ },
+ "user_args": [
+  "--spec", "6",
+  "--draft-conf", "0.4",
+  "--lookup-chain", "3",
+  "--mtp-draft-vocab", "@CARN@/terminal/data/draft_vocab_en.bin"
+ ]
+}

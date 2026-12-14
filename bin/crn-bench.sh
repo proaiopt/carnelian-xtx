@@ -11,7 +11,7 @@ while [ $# -gt 0 ]; do
 done
 systemctl is-active -q "$SERVICE" || die "$SERVICE draait niet (systemctl start $SERVICE)"
 dir="$STATE_DIR/bench/$(date +%Y%m%d-%H%M%S)"; install -d "$dir"
-{ echo "datum: $(date -Is)"; echo "carnelian: $(git -C "$CARN_DIR" log -1 --format='%h %s')"
+{ echo "datum: $(date -Is)"; echo "carnelian: $(git_c log -1 --format='%h %s' 2>/dev/null)"
   echo "engine: $(jq -c . "$CARN_DIR/build-q4-hip/crn-build.json" 2>/dev/null)"
   echo "model: $MODEL_LABEL, context $CONTEXT"; grep -m1 'model name' /proc/cpuinfo
   echo "RAM: $(awk '/MemTotal/{print int($2/1048576)" GiB"}' /proc/meminfo)"; } > "$dir/machine.txt"
